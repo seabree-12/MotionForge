@@ -87,10 +87,23 @@ const shader={
     }`,
 };
 
-export function makeTide(scene:T.Scene,camera:T.PerspectiveCamera,renderer:T.WebGLRenderer){
+const motionShader = {
+  ...shader,
+  uniforms: {...shader.uniforms,time:{value:0}},
+  fragmentShader: shader.fragmentShader
+    .replace('float nearPlane,farPlane,cartYaw;', 'float nearPlane,farPlane,cartYaw,time;')
+    .replace('sin(p.x*1.43+p.y*.83);', 'sin(p.x*1.43+p.y*.83)+time*1.42;')
+    .replace('sin(1.73*p.y);', 'sin(1.73*p.y)-time*.94;')
+    .replace('p.x*13.1+p.y*7.62;', 'p.x*13.1+p.y*7.62+time*2.11;')
+    .replace('sin(local.x*7.5));', 'sin(local.x*7.5)-time*3.4);')
+    .replace('atan(wheelA.y,wheelA.x));', 'atan(wheelA.y,wheelA.x)-time*3.82);')
+    .replace('atan(wheelB.y,wheelB.x));', 'atan(wheelB.y,wheelB.x)-time*3.92);'),
+};
+
+export function makeTide(scene:T.Scene,camera:T.PerspectiveCamera,renderer:T.WebGLRenderer,animate=false){
   const floor=new Reflector(new T.PlaneGeometry(120,102),{
     textureWidth:960,textureHeight:540,clipBias:.0013,multisample:2,
-    color:new T.Color('#446772'),shader,
+    color:new T.Color('#446772'),shader:animate?motionShader:shader,
   });
   floor.position.set(0,21,height);
   scene.add(floor);
@@ -102,6 +115,12 @@ export function makeTide(scene:T.Scene,camera:T.PerspectiveCamera,renderer:T.Web
   mat.uniforms.nearPlane.value=camera.near;
   mat.uniforms.farPlane.value=camera.far;
   return {
+    setFrame(z:number,cartX:number,cartY:number,yaw:number,t:number) {
+      floor.position.z=z;
+      mat.uniforms.cartCenter.value.set(cartX,cartY);
+      mat.uniforms.cartYaw.value=yaw;
+      if(animate)mat.uniforms.time.value=t;
+    },
     resize(){
       const size=renderer.getDrawingBufferSize(new T.Vector2());
       dry.setSize(size.x,size.y);mat.uniforms.viewSize.value.copy(size);

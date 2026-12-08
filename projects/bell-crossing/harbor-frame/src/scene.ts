@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { at, block, finish, jitter, log, mount, ring, spherelet, strand, type XYZ } from './forms';
+import { rig, type Frame } from './clip-timeline';
 
 const ash=[
   finish('#3d4a4e','#758077',.83,[10,15,17],.04,.31),
@@ -21,6 +22,8 @@ const tar=finish('#272c2a','#47554b',.65,[11,38,42],.06,.28);
 const bronze=finish('#6b5030','#bc9155',.40,[52,54,73],.68,.175);
 const castBronze=finish('#6d573a','#ba9360',.44,[38,38,68],.60,.25);
 const brightBrass=finish('#936136','#d8af70',.35,[71,62,74],.68,.14);
+const armLight=finish('#353b3d','#78827f',.47,[70,63,62],.57,.15);
+const hammerLight=finish('#926840','#d5b47b',.38,[72,57,69],.57,.11);
 const crown=finish('#432d2b','#8e6150',.74,[19,23,37],.04,.23);
 const rope=finish('#7e252c','#bb4b43',.86,[67,59,106],.01,.31);
 const ropeLit=finish('#8e302f','#cb5548',.88,[75,69,108],.01,.22);
@@ -89,7 +92,7 @@ function rockAtFoot(root:T.Group,x:number,y:number){
   }
 }
 
-function tidePavilion(root:T.Group){
+function tidePavilion(root:T.Group, animate:boolean){
   const x0=1.94,x1=4.32,y0=2.18,y1=3.55;
   for(const [x,y] of [[x0,y0],[x1,y0],[x0,y1],[x1,y1]]){
     limestone(root,x,y,.855,[.47,.44,.22],2);
@@ -126,16 +129,18 @@ function tidePavilion(root:T.Group){
   const bellX=3.46;
   block(root,[bellX-.02,2.52,3.95],[.56,.20,.17],saltIron,.039);
   ring(root,[bellX-.02,2.46,3.799],.067,.018,bronze,[Math.PI/2,0,.1]);
+  const bellRoot=animate?new T.Group():root;
+  if(animate)root.add(bellRoot);
   const profile=[[.495,0],[.489,.045],[.458,.08],[.412,.137],[.377,.218],[.350,.355],[.306,.454],[.23,.521],[.14,.565],[.085,.626],[.059,.66],[.044,.627],[.112,.548],[.19,.511],[.282,.439],[.315,.355],[.344,.22],[.38,.132],[.424,.069],[.456,.034],[.462,-.014],[.495,0]];
-  const bell=mount(root,new T.LatheGeometry(profile.map(([r,z])=>new T.Vector2(r,z)),84),castBronze);
+  const bell=mount(bellRoot,new T.LatheGeometry(profile.map(([r,z])=>new T.Vector2(r,z)),84),castBronze);
   bell.rotation.x=Math.PI/2;
   bell.position.set(bellX,2.28,3.14);
   for(const [r,z,e,m] of [[.487,3.176,.025,brightBrass],[.418,3.271,.009,bronze],[.355,3.415,.01,brightBrass],[.291,3.596,.013,bronze]] as const){
-    ring(root,[bellX,2.28,z],r,e,m);
+    ring(bellRoot,[bellX,2.28,z],r,e,m);
   }
   for(let k=0;k<28;k++){
     const a=2*Math.PI*k/28;
-    spherelet(root,[bellX+.373*Math.cos(a),2.28+.373*Math.sin(a),3.369],[.015,.015,.018],brightBrass);
+    spherelet(bellRoot,[bellX+.373*Math.cos(a),2.28+.373*Math.sin(a),3.369],[.015,.015,.018],brightBrass);
   }
 
   const pivot:XYZ=[2.52,2.02,3.95];
@@ -143,10 +148,15 @@ function tidePavilion(root:T.Group){
   const hammer:XYZ=[2.472,2.028,3.112];
   log(root,[2.27,2.28,3.97],[2.627,2.05,3.97],.071,.079,saltIron);
   log(root,[2.52,2.25,3.95],[2.52,1.94,3.95],.087,.087,bronze);
-  strand(root,[pivot,[2.59,2.015,3.62],armTip,hammer],.046,saltIron);
-  log(root,[2.449,2.017,3.112],[2.550,2.013,3.112],.077,.073,bronze);
-  spherelet(root,[2.553,2.010,3.112],[.089,.082,.087],brightBrass);
-  ring(root,armTip,.047,.014,brightBrass,[Math.PI/2,0,0]);
+  const lever=animate?new T.Group():root;
+  if(animate)root.add(lever);
+  strand(lever,[pivot,[2.59,2.015,3.62],armTip,hammer],.046,animate?armLight:saltIron);
+  log(lever,[2.449,2.017,3.112],[2.550,2.013,3.112],.077,.073,bronze);
+  spherelet(lever,[2.553,2.010,3.112],[.089,.082,.087],animate?hammerLight:brightBrass);
+  if(animate){
+    strand(lever,[pivot,[2.476,1.95,4.081],rig.crank],.040,saltIron);
+    ring(lever,rig.crank,.044,.014,brightBrass,[Math.PI/2,0,0]);
+  }else ring(lever,armTip,.047,.014,brightBrass,[Math.PI/2,0,0]);
 
   const axle:XYZ=[2.36,1.973,3.32];
   log(root,[2.36,2.23,3.32],[2.36,1.86,3.32],.073,.073,saltIron);
@@ -157,7 +167,7 @@ function tidePavilion(root:T.Group){
     log(root,[2.36,1.897,3.32],[2.36+.11*Math.cos(angle),1.897,3.32+.11*Math.sin(angle)],.017,.018,saltIron,10);
   }
   spherelet(root,axle,[.046,.084,.046],saltIron);
-  return {wheel:axle,armTip};
+  return {wheel:axle,armTip,lever,bellRoot};
 }
 
 function floatCart(root:T.Group){
@@ -216,7 +226,7 @@ function floatCart(root:T.Group){
   strand(cart,[[1.29,-.161,.802],[1.21,-.222,.75],[1.025,-.228,.714],[.92,-.172,.718]],.022,ropeDull);
   cart.updateWorldMatrix(true,false);
   const knot=cart.localToWorld(at([1.293,-.133,.806]));
-  return [knot.x,knot.y,knot.z] as XYZ;
+  return {knot:[knot.x,knot.y,knot.z] as XYZ,cart};
 }
 
 function tieLine(root:T.Group,knot:XYZ,mechanism:ReturnType<typeof tidePavilion>){
@@ -291,14 +301,62 @@ function ridges(root:T.Group){
   mount(root,g,finish('#4b6975','#647d80',.96,[1.8,2.2,3],0,0),false);
 }
 
-export function stageHarbor(scene:T.Scene){
+function movingLine(root:T.Group){
+  const sections=64,sides=10;
+  const p=new Float32Array((sections+1)*sides*3);
+  const n=new Float32Array(p.length);
+  const data=new T.BufferGeometry();
+  data.setAttribute('position',new T.BufferAttribute(p,3).setUsage(T.DynamicDrawUsage));
+  data.setAttribute('normal',new T.BufferAttribute(n,3).setUsage(T.DynamicDrawUsage));
+  const ix:number[]=[];
+  for(let i=0;i<sections;i++)for(let j=0;j<sides;j++){
+    const a=i*sides+j,b=i*sides+(j+1)%sides;
+    ix.push(a,a+sides,b,b,a+sides,b+sides);
+  }
+  data.setIndex(ix);
+  const o=mount(root,data,rope);o.frustumCulled=false;
+  return (keypoints:T.Vector3[])=>{
+    const curve=new T.CatmullRomCurve3(keypoints,false,'centripetal');
+    const frames=curve.computeFrenetFrames(sections,false);
+    const cross=new T.Vector3(),position=new T.Vector3();
+    for(let i=0;i<=sections;i++){
+      const center=curve.getPointAt(i/sections);
+      const normal=frames.normals[i],binormal=frames.binormals[i];
+      for(let j=0;j<sides;j++){
+        const theta=j*2*Math.PI/sides;
+        cross.copy(normal).multiplyScalar(-Math.cos(theta)).addScaledVector(binormal,Math.sin(theta));
+        position.copy(center).addScaledVector(cross,.029+.002*Math.cos(theta*3-i*.46));
+        const offset=(i*sides+j)*3;
+        position.toArray(p,offset);cross.toArray(n,offset);
+      }
+    }
+    data.getAttribute('position').needsUpdate=true;
+    data.getAttribute('normal').needsUpdate=true;
+  };
+}
+const suspension=new T.Vector3(3.46,2.28,3.77);
+const leverPivot=at(rig.pivot);
+function rotateAround(group:T.Group,pivot:T.Vector3,angle:number){
+  group.rotation.y=angle;
+  group.position.copy(pivot).sub(pivot.clone().applyQuaternion(group.quaternion));
+}
+export function stageHarbor(scene:T.Scene,animate=false){
   const root=new T.Group();root.name='Bell crossing harbor in code';
   scene.add(root);
   quay(root);
-  const mechanism=tidePavilion(root);
-  const knot=floatCart(root);
-  tieLine(root,knot,mechanism);
+  const mechanism=tidePavilion(root,animate);
+  const {knot,cart}=floatCart(root);
+  const moveLine=animate?movingLine(root):undefined;
+  if(!animate)tieLine(root,knot,mechanism);
   farHarbor(root);
   ridges(root);
   block(root,[0.,11.,-.64],[101,71,.142],ash[2],.044);
+  return {
+    update(f:Frame){
+      cart.position.copy(f.cart);cart.quaternion.copy(f.rotation);
+      rotateAround(mechanism.lever,leverPivot,f.angle);
+      rotateAround(mechanism.bellRoot,suspension,f.angularBell);
+      moveLine?.(f.rope);
+    }
+  };
 }
