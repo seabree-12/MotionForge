@@ -5,3 +5,19 @@
 **/coverage/
 .DS_Store
 *.blend[0-9]
+
+# Local caches and render logs
+**/__pycache__/
+*.py[cod]
+**/render.log
+**/render-*.log
+
+# Local reference checkout and captures
+/references/the-tea-ride/
+/projects/bell-crossing/reviews/reference/
+/projects/bell-crossing/reviews/harbor-side-by-side.png
+/projects/bell-crossing/reviews/harbor-clip-side-by-side.png
+
+# Downloaded study archives and unused material
+/projects/letter-journey/asset-study/assets/*.zip
+/projects/letter-journey/asset-study/assets/cardboard/
