@@ -1,0 +1,7 @@
+# Project dependencies and generated builds
+**/node_modules/
+**/dist/
+**/.vite/
+**/coverage/
+.DS_Store
+*.blend[0-9]
